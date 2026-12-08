@@ -1,4 +1,4 @@
-"""Проверки классов Product и Category, счётчиков и загрузки из JSON."""
+"""Проверки классов Product и Category, счётчиков, геттеров и сеттеров."""
 
 import json
 from collections.abc import Iterator
@@ -48,14 +48,84 @@ def test_product_repr() -> None:
     assert repr(product) == "Product(name='Чехол', price=1499.5, quantity=35)"
 
 
+def test_product_price_setter_positive() -> None:
+    """Положительная цена обновляет приватный атрибут."""
+    product = Product("Чехол", "Силиконовый чехол", 1499.5, 35)
+
+    product.price = 1999.0
+
+    assert product.price == 1999.0
+
+
+@pytest.mark.parametrize("new_price", [0, -1, -1499.5])
+def test_product_price_setter_rejects_not_positive(new_price: float, capsys: pytest.CaptureFixture[str]) -> None:
+    """Нулевая и отрицательная цена не устанавливается, выводится сообщение."""
+    product = Product("Чехол", "Силиконовый чехол", 1499.5, 35)
+
+    product.price = new_price
+
+    assert product.price == 1499.5
+    assert "Цена не должна быть нулевая или отрицательная" in capsys.readouterr().out
+
+
+def test_new_product_from_dict() -> None:
+    """Класс-метод создаёт новый объект Product из словаря."""
+    product = Product.new_product(
+        {"name": "Планшет", "description": "Планшет для чтения", "price": 25999.0, "quantity": 6}
+    )
+
+    assert isinstance(product, Product)
+    assert product.name == "Планшет"
+    assert product.description == "Планшет для чтения"
+    assert product.price == 25999.0
+    assert product.quantity == 6
+
+
+def test_new_product_merges_duplicate() -> None:
+    """Дубликат по названию суммирует количество и берёт большую цену."""
+    existing = Product("Смартфон", "Флагманский смартфон", 79999.99, 10)
+
+    product = Product.new_product(
+        {"name": "Смартфон", "description": "Флагманский смартфон", "price": 84999.99, "quantity": 3},
+        [existing],
+    )
+
+    assert product is existing
+    assert product.quantity == 13
+    assert product.price == 84999.99
+
+
+def test_new_product_keeps_higher_existing_price() -> None:
+    """Если новая цена ниже, у дубликата остаётся прежняя цена."""
+    existing = Product("Смартфон", "Флагманский смартфон", 79999.99, 10)
+
+    product = Product.new_product({"name": "Смартфон", "price": 50000.0, "quantity": 3}, [existing])
+
+    assert product is existing
+    assert product.quantity == 13
+    assert product.price == 79999.99
+
+
+def test_new_product_scans_existing_products() -> None:
+    """При поиске дубликата просматриваются все товары списка."""
+    existing = Product("Ноутбук", "Ноутбук для работы", 129999.0, 4)
+
+    product = Product.new_product({"name": "Смартфон", "price": 79999.99, "quantity": 10}, [existing])
+
+    assert product.name == "Смартфон"
+    assert product.quantity == 10
+    assert existing.quantity == 4
+
+
 def test_category_initialization(products: list[Product]) -> None:
-    """Category сохраняет название, описание и список объектов Product."""
+    """Category сохраняет название, описание и товары в приватном атрибуте."""
     category = Category("Электроника", "Гаджеты и техника", products)
 
     assert category.name == "Электроника"
     assert category.description == "Гаджеты и техника"
-    assert category.products == products
-    assert all(isinstance(product, Product) for product in category.products)
+    assert isinstance(category.products, str)
+    for product in products:
+        assert product.name in category.products
 
 
 def test_category_repr(products: list[Product]) -> None:
@@ -63,6 +133,35 @@ def test_category_repr(products: list[Product]) -> None:
     category = Category("Электроника", "Гаджеты и техника", products)
 
     assert repr(category) == "Category(name='Электроника', products=2)"
+
+
+def test_products_getter_format() -> None:
+    """Геттер выводит товары строго по шаблону с переводом строки."""
+    category = Category(
+        "Аксессуары",
+        "Чехлы",
+        [Product("Чехол", "Силиконовый чехол", 80.0, 15), Product("Кабель", "USB-C", 1499.5, 7)],
+    )
+
+    assert category.products == "Чехол, 80 руб. Остаток: 15 шт.\nКабель, 1499.5 руб. Остаток: 7 шт.\n"
+
+
+def test_products_getter_zero_price() -> None:
+    """Нулевая цена в геттере выводится как 0 руб."""
+    category = Category("Аксессуары", "Чехлы", [Product("Подарок", "Бесплатный чехол", 0.0, 1)])
+
+    assert category.products == "Подарок, 0 руб. Остаток: 1 шт.\n"
+
+
+def test_add_product(products: list[Product]) -> None:
+    """add_product добавляет товар и увеличивает счётчик товаров."""
+    category = Category("Электроника", "Гаджеты и техника", [])
+    product = products[0]
+
+    category.add_product(product)
+
+    assert product.name in category.products
+    assert Category.product_count == 1
 
 
 def test_category_count(products: list[Product]) -> None:
@@ -77,10 +176,10 @@ def test_category_count(products: list[Product]) -> None:
 
 
 def test_product_count(products: list[Product]) -> None:
-    """product_count суммирует длину списков товаров всех категорий."""
+    """product_count суммирует товары всех категорий, включая add_product."""
     Category("Электроника", "Гаджеты и техника", products)
-    Category("Аксессуары", "Чехлы и кабели", [Product("Чехол", "Силиконовый чехол", 1499.5, 35)])
-    Category("Книги", "Печатные издания", [])
+    accessories = Category("Аксессуары", "Чехлы и кабели", [])
+    accessories.add_product(Product("Чехол", "Силиконовый чехол", 1499.5, 35))
 
     assert Category.product_count == 3
 
@@ -102,8 +201,7 @@ def test_load_categories_from_json() -> None:
 
     assert len(categories) == 2
     assert categories[0].name == "Смартфоны"
-    assert len(categories[0].products) == 3
-    assert all(isinstance(product, Product) for product in categories[0].products)
+    assert "Galaxy A55" in categories[0].products
     assert Category.category_count == 2
     assert Category.product_count == 5
 
@@ -129,8 +227,7 @@ def test_load_categories_skips_invalid_items(tmp_path: Path) -> None:
     categories = load_categories_from_json(path)
 
     assert len(categories) == 1
-    assert categories[0].products[0].name == "Пиксель"
-    assert len(categories[0].products) == 1
+    assert "Пиксель" in categories[0].products
     assert Category.product_count == 1
 
 

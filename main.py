@@ -13,21 +13,30 @@ def main() -> None:
     laptop = Product("Ноутбук", "Ноутбук для работы", 129999.00, 4)
     cover = Product("Чехол", "Силиконовый чехол", 1499.50, 35)
 
-    electronics = Category("Электроника", "Гаджеты и техника", [smartphone, laptop])
-    accessories = Category("Аксессуары", "Чехлы и кабели", [cover])
+    electronics = Category("Электроника", "Гаджеты и техника", [smartphone])
+    electronics.add_product(laptop)
+    accessories = Category("Аксессуары", "Чехлы и кабели", [])
+    accessories.add_product(cover)
 
     for category in (electronics, accessories):
         print(f"Категория: {category.name} — {category.description}")
-        for product in category.products:
-            print(f"  {product.name}: {product.price} руб., в наличии {product.quantity} шт.")
+        print(category.products, end="")
         print()
+
+    created = Product.new_product(
+        {"name": "Смартфон", "description": "Флагманский смартфон", "price": 84999.99, "quantity": 3},
+        [smartphone],
+    )
+    print(f"После new_product: {created.name}, остаток {created.quantity}, цена {created.price}")
+    print()
 
     print(f"Всего категорий: {Category.category_count}")
     print(f"Всего товаров: {Category.product_count}")
 
     print("\nЗагрузка категорий из JSON-файла:")
     for category in load_categories_from_json(DATA_PATH):
-        print(f"  {category.name}: {len(category.products)} товаров")
+        print(f"{category.name}:")
+        print(category.products, end="")
     print(f"Всего категорий после загрузки: {Category.category_count}")
     print(f"Всего товаров после загрузки: {Category.product_count}")
 
