@@ -7,7 +7,16 @@ from typing import Any
 
 import pytest
 
-from src.models import Category, CategoryIterator, LawnGrass, Product, Smartphone, load_categories_from_json
+from src.models import (
+    BaseProduct,
+    Category,
+    CategoryIterator,
+    CreationInfoMixin,
+    LawnGrass,
+    Product,
+    Smartphone,
+    load_categories_from_json,
+)
 
 DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "products.json"
 
@@ -388,3 +397,49 @@ def test_add_product_accepts_subclasses() -> None:
     assert Category.product_count == 2
     assert phone.name in category.products
     assert grass.name in category.products
+
+
+def test_base_product_is_abstract() -> None:
+    """Абстрактный базовый класс нельзя создать напрямую."""
+    with pytest.raises(TypeError):
+        BaseProduct("Товар", "Описание", 100.0, 1)  # type: ignore[abstract]
+
+
+def test_product_inherits_base_product_and_mixin() -> None:
+    """Product наследует абстрактный класс и миксин в правильном порядке."""
+    assert issubclass(Product, BaseProduct)
+    assert issubclass(Product, CreationInfoMixin)
+
+    mro = Product.__mro__
+    assert mro.index(CreationInfoMixin) < mro.index(BaseProduct)
+
+
+def test_subclasses_inherit_only_product() -> None:
+    """Смартфон и трава газонная наследуются только от Product."""
+    assert Smartphone.__bases__ == (Product,)
+    assert LawnGrass.__bases__ == (Product,)
+
+
+def test_mixin_prints_created_product(capsys: pytest.CaptureFixture[str]) -> None:
+    """При создании товара печатаются класс и переданные аргументы."""
+    Product("Продукт1", "Описание продукта", 1200, 10)
+
+    output = capsys.readouterr().out
+
+    assert "Product('Продукт1', 'Описание продукта', 1200, 10)" in output
+
+
+def test_mixin_prints_created_smartphone(capsys: pytest.CaptureFixture[str]) -> None:
+    """Миксин работает и для наследников Product."""
+    Smartphone("Смартфон", "Флагман", 79999.99, 10, efficiency=95.5, model="S25", memory=256, color="чёрный")
+
+    output = capsys.readouterr().out
+
+    assert "Smartphone('Смартфон', 'Флагман', 79999.99, 10)" in output
+
+
+def test_total_cost() -> None:
+    """total_cost считает стоимость товара на складе."""
+    product = Product("Товар", "Описание", 100.0, 10)
+
+    assert product.total_cost() == 1000.0

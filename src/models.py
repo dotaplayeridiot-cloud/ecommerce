@@ -1,6 +1,7 @@
 """Классы товара и категории для ядра интернет-магазина."""
 
 import json
+from abc import ABC, abstractmethod
 from os import PathLike
 from typing import Any
 
@@ -11,40 +12,28 @@ def _format_price(price: float) -> str:
     return text or "0"
 
 
-class Product:
-    """Товар интернет-магазина."""
+class CreationInfoMixin:
+    """Миксин, который печатает параметры создаваемого объекта."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        """Напечатать класс и аргументы, затем выполнить обычную инициализацию."""
+        print(f"{type(self).__name__}{args}")
+        super().__init__(*args, **kwargs)
+
+
+class BaseProduct(ABC):
+    """Абстрактный базовый класс товара с общей для всех товаров логикой."""
 
     name: str
     description: str
     quantity: int
 
     def __init__(self, name: str, description: str, price: float, quantity: int) -> None:
-        """Сохранить название, описание, цену и количество товара."""
+        """Сохранить общие свойства товара."""
         self.name = name
         self.description = description
         self.__price = price
         self.quantity = quantity
-
-    def __repr__(self) -> str:
-        """Вернуть читаемое представление товара."""
-        return f"Product(name={self.name!r}, price={self.price!r}, quantity={self.quantity!r})"
-
-    def __str__(self) -> str:
-        """Вернуть строку «Название продукта, X руб. Остаток: X шт.»."""
-        return f"{self.name}, {_format_price(self.price)} руб. Остаток: {self.quantity} шт."
-
-    def __add__(self, other: object) -> float:
-        """Вернуть полную стоимость двух товаров одного класса на складе.
-
-        Складываются произведения цены на количество у каждого товара.
-        Складывать можно только товары одного класса: для посторонних объектов
-        и для разных классов-наследников вызывается TypeError.
-        """
-        if not isinstance(other, Product):
-            raise TypeError("Складывать можно только объекты Product")
-        if type(self) is not type(other):
-            raise TypeError("Складывать можно только товары одного класса")
-        return self.price * self.quantity + other.price * other.quantity
 
     @property
     def price(self) -> float:
@@ -62,6 +51,39 @@ class Product:
             print("Цена не должна быть нулевая или отрицательная")
             return
         self.__price = new_price
+
+    def __str__(self) -> str:
+        """Вернуть строку «Название продукта, X руб. Остаток: X шт.»."""
+        return f"{self.name}, {_format_price(self.price)} руб. Остаток: {self.quantity} шт."
+
+    def __add__(self, other: object) -> float:
+        """Вернуть полную стоимость двух товаров одного класса на складе.
+
+        Складываются стоимости товаров на складе. Складывать можно только
+        товары одного класса: для посторонних объектов и для разных
+        классов-наследников вызывается TypeError.
+        """
+        if not isinstance(other, BaseProduct):
+            raise TypeError("Складывать можно только объекты Product")
+        if type(self) is not type(other):
+            raise TypeError("Складывать можно только товары одного класса")
+        return self.total_cost() + other.total_cost()
+
+    @abstractmethod
+    def total_cost(self) -> float:
+        """Вернуть стоимость товара на складе."""
+
+
+class Product(CreationInfoMixin, BaseProduct):
+    """Товар интернет-магазина."""
+
+    def __repr__(self) -> str:
+        """Вернуть читаемое представление товара."""
+        return f"Product(name={self.name!r}, price={self.price!r}, quantity={self.quantity!r})"
+
+    def total_cost(self) -> float:
+        """Вернуть стоимость товара на складе: цена × количество."""
+        return self.price * self.quantity
 
     @classmethod
     def new_product(cls, product_data: dict[str, Any], products: list["Product"] | None = None) -> "Product":

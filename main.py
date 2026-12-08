@@ -1,93 +1,48 @@
-"""Демонстрационный запуск ядра интернет-магазина."""
+"""Проверка работы классов на примере из задания."""
 
-from pathlib import Path
+from src.models import Category, Product
 
-from src.models import Category, CategoryIterator, LawnGrass, Product, Smartphone, load_categories_from_json
+if __name__ == '__main__':
+    product1 = Product("Samsung Galaxy S23 Ultra", "256GB, Серый цвет, 200MP камера", 180000.0, 5)
+    product2 = Product("Iphone 15", "512GB, Gray space", 210000.0, 8)
+    product3 = Product("Xiaomi Redmi Note 11", "1024GB, Синий", 31000.0, 14)
 
-DATA_PATH = Path(__file__).resolve().parent / "data" / "products.json"
+    print(product1.name)
+    print(product1.description)
+    print(product1.price)
+    print(product1.quantity)
 
+    print(product2.name)
+    print(product2.description)
+    print(product2.price)
+    print(product2.quantity)
 
-def main() -> None:
-    """Создать товары, наследников и категории, показать их и общие счётчики."""
-    smartphone = Smartphone(
-        "Смартфон Galaxy S25",
-        "Флагманский смартфон",
-        79999.99,
-        10,
-        efficiency=95.5,
-        model="Galaxy S25",
-        memory=256,
-        color="чёрный",
-    )
-    another_phone = Smartphone(
-        "Смартфон Pixel 9",
-        "Смартфон с камерой 50 Мп",
-        64999.0,
-        5,
-        efficiency=91.0,
-        model="Pixel 9",
-        memory=128,
-        color="белый",
-    )
-    laptop = Product("Ноутбук", "Ноутбук для работы", 129999.00, 4)
-    grass = LawnGrass(
-        "Трава газонная",
-        "Семена газонной травы",
-        1200.0,
-        50,
-        country="Россия",
-        germination_period="7-14 дней",
-        color="зелёный",
-    )
-    grass_second = LawnGrass(
-        "Трава газонная Премиум",
-        "Семена газонной травы премиум-класса",
-        1800.0,
-        20,
-        country="Беларусь",
-        germination_period="10-20 дней",
-        color="зелёный",
-    )
+    print(product3.name)
+    print(product3.description)
+    print(product3.price)
+    print(product3.quantity)
 
-    electronics = Category("Электроника", "Гаджеты и техника", [smartphone])
-    electronics.add_product(laptop)
-    garden = Category("Сад", "Товары для дачи", [grass, grass_second])
+    category1 = Category("Смартфоны",
+                         "Смартфоны, как средство не только коммуникации, "
+                         "но и получения дополнительных функций для удобства жизни",
+                         [product1, product2, product3])
 
-    for category in (electronics, garden):
-        print(f"Категория: {category.name} — {category.description}")
-        print(category.products, end="")
-        print(f"Итого: {category}")
-        print()
+    print(category1.name == "Смартфоны")
+    print(category1.description)
+    print(len(category1.products))
+    print(category1.category_count)
+    print(category1.product_count)
 
-    print("Товары категории через итератор:")
-    for product in CategoryIterator(electronics):
-        print(f"  {product}")
-    print()
+    product4 = Product("55\" QLED 4K", "Фоновая подсветка", 123000.0, 7)
+    category2 = Category("Телевизоры",
+                         "Современный телевизор, который позволяет наслаждаться просмотром, "
+                         "станет вашим другом и помощником",
+                         [product4])
 
-    print(f"Стоимость двух смартфонов: {smartphone + another_phone} руб.")
-    print(f"Стоимость всей травы: {grass + grass_second} руб.")
+    print(category2.name)
+    print(category2.description)
+    print(len(category2.products))
+    print(category2.products)
 
-    try:
-        smartphone + grass
-    except TypeError as error:
-        print(f"Нельзя сложить разные классы: {error}")
-
-    try:
-        electronics.add_product("не товар")  # type: ignore[arg-type]
-    except TypeError as error:
-        print(f"Нельзя добавить посторонний объект: {error}")
-    print()
-
-    print(f"Всего категорий: {Category.category_count}")
-    print(f"Всего товаров: {Category.product_count}")
-
-    print("\nЗагрузка категорий из JSON-файла:")
-    for category in load_categories_from_json(DATA_PATH):
-        print(category)
-        print(category.products, end="")
-    print(f"Всего категорий после загрузки: {Category.category_count}")
-    print(f"Всего товаров после загрузки: {Category.product_count}")
-
-
-if __name__ == "__main__":
-    main()
+    print(Category.category_count)
+    print(Category.product_count)
