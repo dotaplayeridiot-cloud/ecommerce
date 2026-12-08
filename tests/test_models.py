@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from src.models import Category, Product, load_categories_from_json
+from src.models import Category, CategoryIterator, Product, load_categories_from_json
 
 DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "products.json"
 
@@ -235,3 +235,61 @@ def test_load_categories_missing_file(tmp_path: Path) -> None:
     """Отсутствующий файл вызывает FileNotFoundError."""
     with pytest.raises(FileNotFoundError):
         load_categories_from_json(tmp_path / "missing.json")
+
+
+def test_product_str() -> None:
+    """str(Product) возвращает «Название, X руб. Остаток: X шт.»."""
+    product = Product("Чехол", "Силиконовый чехол", 80.0, 15)
+
+    assert str(product) == "Чехол, 80 руб. Остаток: 15 шт."
+
+
+def test_category_str() -> None:
+    """str(Category) суммирует количество всех товаров на складе."""
+    category = Category(
+        "Электроника",
+        "Гаджеты",
+        [Product("Смартфон", "", 100.0, 10), Product("Ноутбук", "", 200.0, 2)],
+    )
+
+    assert str(category) == "Электроника, количество продуктов: 12 шт."
+
+
+def test_product_add() -> None:
+    """__add__ возвращает полную стоимость двух товаров."""
+    first = Product("Смартфон", "", 100.0, 10)
+    second = Product("Ноутбук", "", 200.0, 2)
+
+    assert first + second == 1400.0
+
+
+def test_product_add_type_error() -> None:
+    """Складывать товар с посторонним объектом нельзя."""
+    product = Product("Смартфон", "", 100.0, 1)
+
+    with pytest.raises(TypeError, match="только объекты Product"):
+        product + 5
+
+
+def test_category_iterator(products: list[Product]) -> None:
+    """Итератор перебирает все товары категории в порядке добавления."""
+    category = Category("Электроника", "Гаджеты", products)
+
+    assert [product.name for product in CategoryIterator(category)] == ["Смартфон", "Ноутбук"]
+
+
+def test_category_iterator_empty() -> None:
+    """Для пустой категории итератор сразу завершается."""
+    category = Category("Пусто", "Нет товаров", [])
+
+    assert list(CategoryIterator(category)) == []
+
+
+def test_category_iterator_stop_iteration(products: list[Product]) -> None:
+    """После последнего товара поднимается StopIteration."""
+    iterator = CategoryIterator(Category("Электроника", "Гаджеты", products))
+    next(iterator)
+    next(iterator)
+
+    with pytest.raises(StopIteration):
+        next(iterator)

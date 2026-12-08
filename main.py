@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from src.models import Category, Product, load_categories_from_json
+from src.models import Category, CategoryIterator, Product, load_categories_from_json
 
 DATA_PATH = Path(__file__).resolve().parent / "data" / "products.json"
 
@@ -21,7 +21,16 @@ def main() -> None:
     for category in (electronics, accessories):
         print(f"Категория: {category.name} — {category.description}")
         print(category.products, end="")
+        print(f"Итого: {category}")
         print()
+
+    print("Товары категории через итератор:")
+    for product in CategoryIterator(electronics):
+        print(f"  {product}")
+    print()
+
+    print(f"Стоимость склада: {smartphone + laptop} руб.")
+    print()
 
     created = Product.new_product(
         {"name": "Смартфон", "description": "Флагманский смартфон", "price": 84999.99, "quantity": 3},
@@ -35,7 +44,7 @@ def main() -> None:
 
     print("\nЗагрузка категорий из JSON-файла:")
     for category in load_categories_from_json(DATA_PATH):
-        print(f"{category.name}:")
+        print(category)
         print(category.products, end="")
     print(f"Всего категорий после загрузки: {Category.category_count}")
     print(f"Всего товаров после загрузки: {Category.product_count}")

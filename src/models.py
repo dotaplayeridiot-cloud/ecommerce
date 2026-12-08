@@ -29,6 +29,20 @@ class Product:
         """Вернуть читаемое представление товара."""
         return f"Product(name={self.name!r}, price={self.price!r}, quantity={self.quantity!r})"
 
+    def __str__(self) -> str:
+        """Вернуть строку «Название продукта, X руб. Остаток: X шт.»."""
+        return f"{self.name}, {_format_price(self.price)} руб. Остаток: {self.quantity} шт."
+
+    def __add__(self, other: object) -> float:
+        """Вернуть полную стоимость двух товаров на складе.
+
+        Складываются произведения цены на количество у каждого товара.
+        Для объектов другого типа вызывается TypeError.
+        """
+        if not isinstance(other, Product):
+            raise TypeError("Складывать можно только объекты Product")
+        return self.price * self.quantity + other.price * other.quantity
+
     @property
     def price(self) -> float:
         """Вернуть цену товара."""
@@ -90,6 +104,11 @@ class Category:
         """Вернуть читаемое представление категории."""
         return f"Category(name={self.name!r}, products={len(self.__products)})"
 
+    def __str__(self) -> str:
+        """Вернуть строку «Название, количество продуктов: X шт.»."""
+        total_quantity = sum(product.quantity for product in self.__products)
+        return f"{self.name}, количество продуктов: {total_quantity} шт."
+
     def add_product(self, product: Product) -> None:
         """Добавить товар в приватный список товаров категории.
 
@@ -98,17 +117,43 @@ class Category:
         self.__products.append(product)
         Category.product_count += 1
 
+    def _products_for_iteration(self) -> list[Product]:
+        """Вернуть приватный список товаров для внутреннего итератора."""
+        return self.__products
+
     @property
     def products(self) -> str:
         """Вернуть строку со всеми товарами категории.
 
-        Каждый товар выводится по шаблону
-        «Название продукта, X руб. Остаток: X шт.» и завершается переводом строки.
+        Каждый товар выводится через своё строковое представление
+        и завершается переводом строки.
         """
-        return "".join(
-            f"{product.name}, {_format_price(product.price)} руб. Остаток: {product.quantity} шт.\n"
-            for product in self.__products
-        )
+        return "".join(f"{product}\n" for product in self.__products)
+
+
+class CategoryIterator:
+    """Итератор по товарам одной категории.
+
+    Позволяет перебирать товары категории в цикле for:
+    ``for product in CategoryIterator(category): ...``.
+    """
+
+    def __init__(self, category: Category) -> None:
+        """Запомнить товары категории и начать перебор с первого."""
+        self._products = category._products_for_iteration()
+        self._index = 0
+
+    def __iter__(self) -> "CategoryIterator":
+        """Вернуть сам итератор."""
+        return self
+
+    def __next__(self) -> Product:
+        """Вернуть очередной товар категории или завершить перебор."""
+        if self._index >= len(self._products):
+            raise StopIteration
+        product = self._products[self._index]
+        self._index += 1
+        return product
 
 
 def load_categories_from_json(file_path: str | PathLike[str]) -> list[Category]:
