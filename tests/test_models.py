@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from src.models import Category, CategoryIterator, Product, load_categories_from_json
+from src.models import Category, CategoryIterator, LawnGrass, Product, Smartphone, load_categories_from_json
 
 DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "products.json"
 
@@ -293,3 +293,98 @@ def test_category_iterator_stop_iteration(products: list[Product]) -> None:
 
     with pytest.raises(StopIteration):
         next(iterator)
+
+
+def test_smartphone_initialization() -> None:
+    """Smartphone наследует Product и хранит характеристики устройства."""
+    phone = Smartphone(
+        "Смартфон",
+        "Флагман",
+        79999.99,
+        10,
+        efficiency=95.5,
+        model="Galaxy S25",
+        memory=256,
+        color="чёрный",
+    )
+
+    assert isinstance(phone, Product)
+    assert phone.name == "Смартфон"
+    assert phone.description == "Флагман"
+    assert phone.price == 79999.99
+    assert phone.quantity == 10
+    assert phone.efficiency == 95.5
+    assert phone.model == "Galaxy S25"
+    assert phone.memory == 256
+    assert phone.color == "чёрный"
+
+
+def test_lawn_grass_initialization() -> None:
+    """LawnGrass наследует Product и хранит характеристики посева."""
+    grass = LawnGrass(
+        "Трава газонная",
+        "Семена",
+        1200.0,
+        50,
+        country="Россия",
+        germination_period="7-14 дней",
+        color="зелёный",
+    )
+
+    assert isinstance(grass, Product)
+    assert grass.name == "Трава газонная"
+    assert grass.price == 1200.0
+    assert grass.quantity == 50
+    assert grass.country == "Россия"
+    assert grass.germination_period == "7-14 дней"
+    assert grass.color == "зелёный"
+
+
+def test_add_products_of_same_class() -> None:
+    """Товары одного класса складываются по общей формуле."""
+    first = Smartphone("A", "", 100.0, 10, efficiency=90.0, model="A", memory=128, color="чёрный")
+    second = Smartphone("B", "", 200.0, 2, efficiency=80.0, model="B", memory=64, color="белый")
+
+    assert first + second == 1400.0
+
+
+def test_add_different_classes_raises() -> None:
+    """Смартфон и газонную траву сложить нельзя."""
+    phone = Smartphone("Смартфон", "", 100.0, 1, efficiency=90.0, model="A", memory=128, color="чёрный")
+    grass = LawnGrass("Трава", "", 200.0, 2, country="Россия", germination_period="7 дней", color="зелёный")
+
+    with pytest.raises(TypeError, match="одного класса"):
+        phone + grass
+
+
+def test_add_product_and_subclass_raises() -> None:
+    """Базовый Product и наследника складывать нельзя."""
+    product = Product("Товар", "", 100.0, 1)
+    phone = Smartphone("Смартфон", "", 100.0, 1, efficiency=90.0, model="A", memory=128, color="чёрный")
+
+    with pytest.raises(TypeError, match="одного класса"):
+        product + phone
+
+
+def test_add_product_rejects_non_product() -> None:
+    """В категорию нельзя добавить объект, не являющийся товаром."""
+    category = Category("Электроника", "Гаджеты", [])
+
+    with pytest.raises(TypeError, match="только объекты Product"):
+        category.add_product("строка")  # type: ignore[arg-type]
+
+    assert Category.product_count == 0
+
+
+def test_add_product_accepts_subclasses() -> None:
+    """В категорию добавляются объекты Product и его наследников."""
+    category = Category("Электроника", "Гаджеты", [])
+    phone = Smartphone("Смартфон", "", 100.0, 1, efficiency=90.0, model="A", memory=128, color="чёрный")
+    grass = LawnGrass("Трава", "", 200.0, 2, country="Россия", germination_period="7 дней", color="зелёный")
+
+    category.add_product(phone)
+    category.add_product(grass)
+
+    assert Category.product_count == 2
+    assert phone.name in category.products
+    assert grass.name in category.products

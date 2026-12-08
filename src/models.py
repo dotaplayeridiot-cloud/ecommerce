@@ -34,13 +34,16 @@ class Product:
         return f"{self.name}, {_format_price(self.price)} руб. Остаток: {self.quantity} шт."
 
     def __add__(self, other: object) -> float:
-        """Вернуть полную стоимость двух товаров на складе.
+        """Вернуть полную стоимость двух товаров одного класса на складе.
 
         Складываются произведения цены на количество у каждого товара.
-        Для объектов другого типа вызывается TypeError.
+        Складывать можно только товары одного класса: для посторонних объектов
+        и для разных классов-наследников вызывается TypeError.
         """
         if not isinstance(other, Product):
             raise TypeError("Складывать можно только объекты Product")
+        if type(self) is not type(other):
+            raise TypeError("Складывать можно только товары одного класса")
         return self.price * self.quantity + other.price * other.quantity
 
     @property
@@ -82,6 +85,57 @@ class Product:
         return cls(name, description, price, quantity)
 
 
+class Smartphone(Product):
+    """Смартфон — товар с характеристиками устройства."""
+
+    efficiency: float
+    model: str
+    memory: int
+    color: str
+
+    def __init__(
+        self,
+        name: str,
+        description: str,
+        price: float,
+        quantity: int,
+        efficiency: float,
+        model: str,
+        memory: int,
+        color: str,
+    ) -> None:
+        """Сохранить свойства товара и характеристики смартфона."""
+        super().__init__(name, description, price, quantity)
+        self.efficiency = efficiency
+        self.model = model
+        self.memory = memory
+        self.color = color
+
+
+class LawnGrass(Product):
+    """Трава газонная — товар с характеристиками посева."""
+
+    country: str
+    germination_period: str
+    color: str
+
+    def __init__(
+        self,
+        name: str,
+        description: str,
+        price: float,
+        quantity: int,
+        country: str,
+        germination_period: str,
+        color: str,
+    ) -> None:
+        """Сохранить свойства товара и характеристики газонной травы."""
+        super().__init__(name, description, price, quantity)
+        self.country = country
+        self.germination_period = germination_period
+        self.color = color
+
+
 class Category:
     """Категория товаров с общими для всех объектов счётчиками."""
 
@@ -113,7 +167,11 @@ class Category:
         """Добавить товар в приватный список товаров категории.
 
         Метод ничего не возвращает и увеличивает общий счётчик товаров на 1.
+        Добавлять можно только объекты Product и его наследников, иначе
+        вызывается TypeError.
         """
+        if not isinstance(product, Product):
+            raise TypeError("В категорию можно добавлять только объекты Product и его наследников")
         self.__products.append(product)
         Category.product_count += 1
 

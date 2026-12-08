@@ -2,23 +2,58 @@
 
 from pathlib import Path
 
-from src.models import Category, CategoryIterator, Product, load_categories_from_json
+from src.models import Category, CategoryIterator, LawnGrass, Product, Smartphone, load_categories_from_json
 
 DATA_PATH = Path(__file__).resolve().parent / "data" / "products.json"
 
 
 def main() -> None:
-    """Создать товары и категории, показать их и общие счётчики."""
-    smartphone = Product("Смартфон", "Флагманский смартфон", 79999.99, 10)
+    """Создать товары, наследников и категории, показать их и общие счётчики."""
+    smartphone = Smartphone(
+        "Смартфон Galaxy S25",
+        "Флагманский смартфон",
+        79999.99,
+        10,
+        efficiency=95.5,
+        model="Galaxy S25",
+        memory=256,
+        color="чёрный",
+    )
+    another_phone = Smartphone(
+        "Смартфон Pixel 9",
+        "Смартфон с камерой 50 Мп",
+        64999.0,
+        5,
+        efficiency=91.0,
+        model="Pixel 9",
+        memory=128,
+        color="белый",
+    )
     laptop = Product("Ноутбук", "Ноутбук для работы", 129999.00, 4)
-    cover = Product("Чехол", "Силиконовый чехол", 1499.50, 35)
+    grass = LawnGrass(
+        "Трава газонная",
+        "Семена газонной травы",
+        1200.0,
+        50,
+        country="Россия",
+        germination_period="7-14 дней",
+        color="зелёный",
+    )
+    grass_second = LawnGrass(
+        "Трава газонная Премиум",
+        "Семена газонной травы премиум-класса",
+        1800.0,
+        20,
+        country="Беларусь",
+        germination_period="10-20 дней",
+        color="зелёный",
+    )
 
     electronics = Category("Электроника", "Гаджеты и техника", [smartphone])
     electronics.add_product(laptop)
-    accessories = Category("Аксессуары", "Чехлы и кабели", [])
-    accessories.add_product(cover)
+    garden = Category("Сад", "Товары для дачи", [grass, grass_second])
 
-    for category in (electronics, accessories):
+    for category in (electronics, garden):
         print(f"Категория: {category.name} — {category.description}")
         print(category.products, end="")
         print(f"Итого: {category}")
@@ -29,14 +64,18 @@ def main() -> None:
         print(f"  {product}")
     print()
 
-    print(f"Стоимость склада: {smartphone + laptop} руб.")
-    print()
+    print(f"Стоимость двух смартфонов: {smartphone + another_phone} руб.")
+    print(f"Стоимость всей травы: {grass + grass_second} руб.")
 
-    created = Product.new_product(
-        {"name": "Смартфон", "description": "Флагманский смартфон", "price": 84999.99, "quantity": 3},
-        [smartphone],
-    )
-    print(f"После new_product: {created.name}, остаток {created.quantity}, цена {created.price}")
+    try:
+        smartphone + grass
+    except TypeError as error:
+        print(f"Нельзя сложить разные классы: {error}")
+
+    try:
+        electronics.add_product("не товар")  # type: ignore[arg-type]
+    except TypeError as error:
+        print(f"Нельзя добавить посторонний объект: {error}")
     print()
 
     print(f"Всего категорий: {Category.category_count}")

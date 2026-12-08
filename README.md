@@ -113,3 +113,30 @@ for product in CategoryIterator(category):
 
 Тесты проверяют строковые представления, сумму стоимостей, ошибку сложения
 с посторонним объектом и работу итератора. Покрытие — 100%.
+
+## Наследование (домашняя работа 16.1)
+
+- `Smartphone(Product)` — смартфон с дополнительными атрибутами
+  `efficiency`, `model`, `memory`, `color`.
+- `LawnGrass(Product)` — газонная трава с атрибутами `country`,
+  `germination_period`, `color`.
+- `Product.__add__` складывает только товары одного класса: проверка через
+  `type()`, при разных классах (например, смартфон и трава) — `TypeError`.
+- `Category.add_product` принимает только `Product` и его наследников
+  (проверка через `isinstance`). Для посторонних объектов — `TypeError`,
+  счётчик товаров при этом не меняется.
+
+```python
+from src.models import LawnGrass, Smartphone
+
+phone = Smartphone("Galaxy S25", "Флагман", 79999.99, 10,
+                   efficiency=95.5, model="Galaxy S25", memory=256, color="чёрный")
+grass = LawnGrass("Трава газонная", "Семена", 1200.0, 50,
+                  country="Россия", germination_period="7-14 дней", color="зелёный")
+
+phone + phone  # ок
+phone + grass  # TypeError
+```
+
+Тесты проверяют инициализацию наследников, сложение товаров одного класса,
+запрет сложения разных классов и защиту `add_product`. Покрытие — 100%.
