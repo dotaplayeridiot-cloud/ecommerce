@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Смартфоны",
+    "description": "Мобильные телефоны и аксессуары к ним",
+    "products": [
+      {
+        "name": "Смартфон Galaxy A55",
+        "description": "Смартфон с AMOLED-экраном 6.6 дюйма",
+        "price": 32999.0,
+        "quantity": 12
+      },
+      {
+        "name": "Смартфон Pixel 8",
+        "description": "Смартфон с камерой 50 Мп",
+        "price": 54999.0,
+        "quantity": 7
+      },
+      {
+        "name": "Чехол для смартфона",
+        "description": "Силиконовый чехол",
+        "price": 899.0,
+        "quantity": 40
+      }
+    ]
+  },
+  {
+    "name": "Ноутбуки",
+    "description": "Портативные компьютеры для работы и учёбы",
+    "products": [
+      {
+        "name": "Ноутбук Lenovo IdeaPad",
+        "description": "Ноутбук с экраном 15.6 дюйма и 16 ГБ памяти",
+        "price": 64999.0,
+        "quantity": 5
+      },
+      {
+        "name": "Ноутбук MacBook Air",
+        "description": "Ноутбук с чипом M4 и экраном 13.6 дюйма",
+        "price": 119999.0,
+        "quantity": 3
+      }
+    ]
+  }
+]
