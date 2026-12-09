@@ -29,7 +29,13 @@ class BaseProduct(ABC):
     quantity: int
 
     def __init__(self, name: str, description: str, price: float, quantity: int) -> None:
-        """Сохранить общие свойства товара."""
+        """Сохранить общие свойства товара.
+
+        Товар с нулевым количеством создать нельзя: вызывается ValueError
+        с сообщением о том, что такой товар не может быть добавлен.
+        """
+        if quantity == 0:
+            raise ValueError("Товар с нулевым количеством не может быть добавлен")
         self.name = name
         self.description = description
         self.__price = price
@@ -209,6 +215,18 @@ class Category:
         и завершается переводом строки.
         """
         return "".join(f"{product}\n" for product in self.__products)
+
+    def average_price(self) -> float:
+        """Вернуть средний ценник всех товаров категории.
+
+        Сумма цен товаров делится на количество товаров в категории.
+        Если товаров нет, деление на ноль перехватывается и возвращается ноль.
+        """
+        try:
+            total_price = sum(product.price for product in self.__products)
+            return total_price / len(self.__products)
+        except ZeroDivisionError:
+            return 0
 
 
 class CategoryIterator:

@@ -228,7 +228,11 @@ def test_load_categories_skips_invalid_items(tmp_path: Path) -> None:
     """Не-словари среди категорий и товаров пропускаются."""
     data: list[Any] = [
         "текст",
-        {"name": "Смартфоны", "description": "Телефоны", "products": [{"name": "Пиксель"}, "чехол"]},
+        {
+            "name": "Смартфоны",
+            "description": "Телефоны",
+            "products": [{"name": "Пиксель", "price": 100, "quantity": 5}, "чехол"],
+        },
     ]
     path = tmp_path / "products.json"
     path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
@@ -443,3 +447,27 @@ def test_total_cost() -> None:
     product = Product("Товар", "Описание", 100.0, 10)
 
     assert product.total_cost() == 1000.0
+
+
+def test_product_zero_quantity_raises() -> None:
+    """Товар с нулевым количеством создать нельзя."""
+    with pytest.raises(ValueError, match="Товар с нулевым количеством не может быть добавлен"):
+        Product("Товар", "Описание", 100.0, 0)
+
+
+def test_average_price() -> None:
+    """average_price считает среднее арифметическое цен товаров."""
+    category = Category(
+        "Электроника",
+        "Гаджеты",
+        [Product("Смартфон", "", 100.0, 1), Product("Ноутбук", "", 200.0, 2)],
+    )
+
+    assert category.average_price() == 150.0
+
+
+def test_average_price_empty_category() -> None:
+    """Пустая категория возвращает ноль вместо деления на ноль."""
+    category = Category("Пусто", "Нет товаров", [])
+
+    assert category.average_price() == 0

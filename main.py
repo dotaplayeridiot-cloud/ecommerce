@@ -44,5 +44,13 @@ if __name__ == '__main__':
     print(len(category2.products))
     print(category2.products)
 
+    print(category1.average_price())
+    print(category2.average_price())
+
+    try:
+        Product("Товар без остатка", "Нулевое количество", 100.0, 0)
+    except ValueError as error:
+        print(error)
+
     print(Category.category_count)
     print(Category.product_count)
